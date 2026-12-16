@@ -1,7 +1,8 @@
 -- =====================================================================
 -- AI Use-Case Tracker: initial schema
 -- Tables, helper functions, triggers, RLS policies and department seed.
--- Run once on a fresh project (Supabase SQL editor or `supabase db push`).
+-- Safe to re-run: tables/indexes use IF NOT EXISTS, triggers and policies
+-- are dropped and recreated. (Existing tables are NOT altered.)
 -- =====================================================================
 
 
@@ -9,13 +10,13 @@
 -- 1. Tables
 -- ---------------------------------------------------------------------
 
-create table public.departments (
+create table if not exists public.departments (
   id          uuid primary key default gen_random_uuid(),
   name        text not null unique,
   created_at  timestamptz not null default now()
 );
 
-create table public.profiles (
+create table if not exists public.profiles (
   id             uuid primary key references auth.users (id) on delete cascade,
   full_name      text,
   email          text,
@@ -26,7 +27,7 @@ create table public.profiles (
   updated_at     timestamptz not null default now()
 );
 
-create table public.use_cases (
+create table if not exists public.use_cases (
   id               uuid primary key default gen_random_uuid(),
   title            text not null check (length(trim(title)) > 0),
   description      text,
@@ -40,10 +41,10 @@ create table public.use_cases (
   updated_at       timestamptz not null default now()
 );
 
-create index use_cases_created_by_idx    on public.use_cases (created_by);
-create index use_cases_department_id_idx on public.use_cases (department_id);
-create index use_cases_status_idx        on public.use_cases (status);
-create index profiles_department_id_idx  on public.profiles (department_id);
+create index if not exists use_cases_created_by_idx    on public.use_cases (created_by);
+create index if not exists use_cases_department_id_idx on public.use_cases (department_id);
+create index if not exists use_cases_status_idx        on public.use_cases (status);
+create index if not exists profiles_department_id_idx  on public.profiles (department_id);
 
 
 -- ---------------------------------------------------------------------
@@ -87,10 +88,12 @@ begin
 end;
 $$;
 
+drop trigger if exists profiles_set_updated_at on public.profiles;
 create trigger profiles_set_updated_at
   before update on public.profiles
   for each row execute function public.set_updated_at();
 
+drop trigger if exists use_cases_set_updated_at on public.use_cases;
 create trigger use_cases_set_updated_at
   before update on public.use_cases
   for each row execute function public.set_updated_at();
@@ -134,9 +137,14 @@ begin
 end;
 $$;
 
+drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- SECURITY DEFINER function in an exposed schema: only the trigger should
+-- ever run it, never anon/authenticated callers through the REST API.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
 
 
 -- ---------------------------------------------------------------------
@@ -182,6 +190,7 @@ begin
 end;
 $$;
 
+drop trigger if exists use_cases_protect_fields on public.use_cases;
 create trigger use_cases_protect_fields
   before insert or update on public.use_cases
   for each row execute function public.use_cases_protect_fields();
@@ -211,6 +220,7 @@ begin
 end;
 $$;
 
+drop trigger if exists profiles_protect_role on public.profiles;
 create trigger profiles_protect_role
   before update on public.profiles
   for each row execute function public.profiles_protect_role();
@@ -226,22 +236,26 @@ alter table public.profiles    enable row level security;
 alter table public.use_cases   enable row level security;
 
 -- departments: everyone logged in reads; managers maintain
+drop policy if exists "departments: read for authenticated" on public.departments;
 create policy "departments: read for authenticated"
   on public.departments for select
   to authenticated
   using (true);
 
+drop policy if exists "departments: insert by managers" on public.departments;
 create policy "departments: insert by managers"
   on public.departments for insert
   to authenticated
   with check ((select public.is_manager()));
 
+drop policy if exists "departments: update by managers" on public.departments;
 create policy "departments: update by managers"
   on public.departments for update
   to authenticated
   using ((select public.is_manager()))
   with check ((select public.is_manager()));
 
+drop policy if exists "departments: delete by managers" on public.departments;
 create policy "departments: delete by managers"
   on public.departments for delete
   to authenticated
@@ -249,11 +263,13 @@ create policy "departments: delete by managers"
 
 -- profiles: everyone logged in reads; own row or manager updates.
 -- No insert policy (sign-up trigger inserts), no delete policy.
+drop policy if exists "profiles: read for authenticated" on public.profiles;
 create policy "profiles: read for authenticated"
   on public.profiles for select
   to authenticated
   using (true);
 
+drop policy if exists "profiles: update own or by manager" on public.profiles;
 create policy "profiles: update own or by manager"
   on public.profiles for update
   to authenticated
@@ -261,22 +277,26 @@ create policy "profiles: update own or by manager"
   with check (id = (select auth.uid()) or (select public.is_manager()));
 
 -- use_cases: everyone logged in reads; owners edit their own; managers edit all
+drop policy if exists "use_cases: read for authenticated" on public.use_cases;
 create policy "use_cases: read for authenticated"
   on public.use_cases for select
   to authenticated
   using (true);
 
+drop policy if exists "use_cases: insert own" on public.use_cases;
 create policy "use_cases: insert own"
   on public.use_cases for insert
   to authenticated
   with check (created_by = (select auth.uid()));
 
+drop policy if exists "use_cases: update own or by manager" on public.use_cases;
 create policy "use_cases: update own or by manager"
   on public.use_cases for update
   to authenticated
   using (created_by = (select auth.uid()) or (select public.is_manager()))
   with check (created_by = (select auth.uid()) or (select public.is_manager()));
 
+drop policy if exists "use_cases: delete own submitted or by manager" on public.use_cases;
 create policy "use_cases: delete own submitted or by manager"
   on public.use_cases for delete
   to authenticated
