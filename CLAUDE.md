@@ -29,7 +29,14 @@ VITE_SUPABASE_ANON_KEY=
 - `.env` is gitignored and never committed.
 - `.env.example` lists every variable the app needs, with empty values. Update it whenever a variable is added or removed.
 
-## Planned folder structure
+## Deployment
+
+- Hosted on **Netlify**, deployed from `main`. Build command `npm run build`, publish directory `dist`.
+- The two `VITE_` variables are set in Netlify's environment variables. Vite reads them at build time, so redeploy after changing them.
+- `public/_redirects` (`/* /index.html 200`) makes client-side routes such as `/login` work on refresh.
+- In Supabase, Authentication → URL Configuration: the Site URL is the Netlify URL, and `http://localhost:5173` is in the Redirect URLs.
+
+## Folder structure
 
 ```
 .
@@ -39,6 +46,9 @@ VITE_SUPABASE_ANON_KEY=
 ├── package.json
 ├── vite.config.js
 ├── tailwind.config.js
+├── postcss.config.js
+├── public/
+│   └── _redirects         # Netlify SPA fallback
 ├── supabase/
 │   └── migrations/        # SQL: tables, RLS policies, triggers, functions
 └── src/
@@ -48,13 +58,19 @@ VITE_SUPABASE_ANON_KEY=
     ├── lib/
     │   └── supabase.js    # the single supabase client (reads VITE_ env vars)
     ├── hooks/             # data and auth hooks (useAuth, useUseCases, ...)
-    ├── components/        # reusable UI components
-    └── pages/             # route-level screens
+    ├── components/        # reusable UI components (ProtectedRoute, Layout, ...)
+    └── pages/             # route-level screens (LoginPage, SignupPage, HomePage, ...)
 ```
+
+## Routing and auth
+
+- `react-router-dom`. `/login` and `/signup` are public. Every other route sits inside `<ProtectedRoute>`, which redirects to `/login` when there is no session.
+- `useAuth()` (from `src/hooks/useAuth.jsx`, provided by `<AuthProvider>` in `App.jsx`) gives `session`, `user`, `loading` and `signOut`.
+- Sign-up sends only `full_name` and `department_id` as metadata. Never send `role`.
 
 ## Database tables
 
-Defined in `supabase/migrations/001_init.sql`.
+Defined in `supabase/migrations/001_init.sql` (later changes in `002_...` onward).
 
 | Table         | Key columns                                                                                              |
 |---------------|----------------------------------------------------------------------------------------------------------|
@@ -71,6 +87,7 @@ Defined in `supabase/migrations/001_init.sql`.
 
 **Database helpers**
 - `public.is_manager()`: security definer. Use it in policies as `(select public.is_manager())`.
+- `public.list_departments_for_signup()` (migration 002): security definer, callable by `anon`. Returns only department `id` and `name` for the sign-up form. This is the only thing logged-out users can read.
 - `handle_new_user` trigger: creates a profile on sign-up. It reads `full_name` and `department_id` from the sign-up metadata and **never** reads `role`.
 - `set_updated_at` trigger on `profiles` and `use_cases`.
 - Protect triggers (`use_cases_protect_fields`, `profiles_protect_role`): only managers can change `status`, `manager_comment` or `role`, and nobody can change `created_by`.
