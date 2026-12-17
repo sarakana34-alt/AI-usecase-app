@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useProfile } from '../hooks/useProfile'
@@ -307,10 +307,13 @@ export default function UseCaseDetailPage() {
   )
 }
 
+// Goes back to the review list when the page was opened from there.
 function BackLink() {
+  const location = useLocation()
+  const fromReview = location.state?.from === '/review'
   return (
-    <Link to="/" className="text-sm text-blue-600 hover:underline">
-      ← Back to my use cases
+    <Link to={fromReview ? '/review' : '/'} className="text-sm text-blue-600 hover:underline">
+      {fromReview ? '← Back to review' : '← Back to my use cases'}
     </Link>
   )
 }

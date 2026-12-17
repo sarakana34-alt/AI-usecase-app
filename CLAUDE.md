@@ -68,6 +68,8 @@ VITE_SUPABASE_ANON_KEY=
 - `react-router-dom`. `/login` and `/signup` are public. Every other route sits inside `<ProtectedRoute>`, which redirects to `/login` when there is no session.
 - `useAuth()` (from `src/hooks/useAuth.jsx`, provided by `<AuthProvider>` in `App.jsx`) gives `session`, `user`, `loading` and `signOut`.
 - Sign-up sends only `full_name` and `department_id` as metadata. Never send `role`.
+- Pages: `/` My use cases (always only the user's own), `/use-cases/new`, `/use-cases/:id` (detail, edit, delete, manager review box), `/review` (managers: all use cases, filters by status and department).
+- `useProfile()` gives `profile` and `isManager`. Use it only to show or hide UI; the database enforces roles.
 
 ## Database tables
 

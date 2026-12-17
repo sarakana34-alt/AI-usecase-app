@@ -4,8 +4,9 @@ import { supabase } from '../lib/supabase'
 // Loads use cases, newest first, with the department name and the author's name.
 // RLS in the database decides what the user may read (employees get only
 // their own, managers get all). Pass userId to narrow the list to one
-// author, e.g. "My use cases" for a manager. That is a view filter, not security.
-export function useUseCases({ userId } = {}) {
+// author, e.g. "My use cases" for a manager. status and departmentId filter
+// the list further. These are view filters, not security.
+export function useUseCases({ userId, status, departmentId } = {}) {
   const [useCases, setUseCases] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -19,12 +20,14 @@ export function useUseCases({ userId } = {}) {
       )
       .order('created_at', { ascending: false })
     if (userId) query = query.eq('user_id', userId)
+    if (status) query = query.eq('status', status)
+    if (departmentId) query = query.eq('department_id', departmentId)
 
     const { data, error } = await query
     setError(error)
     setUseCases(data ?? [])
     setLoading(false)
-  }, [userId])
+  }, [userId, status, departmentId])
 
   useEffect(() => {
     load()
