@@ -87,6 +87,7 @@ Defined in `supabase/migrations/001_init.sql` (later changes in `002_...` onward
 
 **Database helpers**
 - `public.is_manager()`: security definer. Use it in policies as `(select public.is_manager())`.
+- Table grants (migration 003): `authenticated` has select/insert/update/delete on `departments` and `use_cases`, and select/update on `profiles`. `anon` has no table access.
 - `public.list_departments_for_signup()` (migration 002): security definer, callable by `anon`. Returns only department `id` and `name` for the sign-up form. This is the only thing logged-out users can read.
 - `handle_new_user` trigger: creates a profile on sign-up. It reads `full_name` and `department_id` from the sign-up metadata and **never** reads `role`.
 - `set_updated_at` trigger on `profiles` and `use_cases`.
@@ -102,6 +103,7 @@ All schema changes go in `supabase/migrations/` as new, numbered SQL files (`002
 - **Security is enforced in the database**, with Row Level Security policies and triggers. Every table has RLS enabled. Hiding a button or route in the UI is a convenience, never the protection: assume anyone can call the API directly with the anon key.
 - Rules such as who can edit a use case, who can change a role, or which fields are read-only are written as RLS policies or triggers in a migration.
 - Protected columns (`status`, `manager_comment`, `role`) are enforced by BEFORE triggers, not column privileges. A new protected column gets added to the relevant protect trigger.
+- Table access is never granted automatically (migration 003). Every new table needs, in its migration, explicit `grant ... to authenticated` for exactly the operations it has RLS policies for. Grant nothing to `anon`. Without the grant, requests fail with "permission denied for table".
 
 ### Git workflow
 - Work on `feature/*` branches (for example `feature/use-case-form`). Never commit directly to `main`.
