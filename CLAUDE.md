@@ -2,6 +2,16 @@
 
 A web app for collecting and tracking AI use cases across company departments.
 
+## Project status
+
+**Complete and submitted (December 2026).** Every required feature from the course spec is built, merged into `main` and deployed on Netlify. The full evaluation checklist passed on the live site.
+
+- **Done:** auth (sign-up, login, logout, protected routes), My use cases (list, create, edit, delete), manager review (all use cases, author names, filters, status and comment), and the dashboard (hours saved "In use", use cases per status, hours by department, most used AI tools).
+- **Also done:** RLS and protect triggers (migrations 001–004), 12 sample use cases (migration 005), the GitHub footer link, the demo manager box on the login page, and the `new-dashboard-card` skill.
+- **Demo manager:** `manager@demo.com`. It was created through sign-up and promoted in the SQL editor. Don't change its password or delete the sample data, because graders use both.
+- **Before grading:** keep the Supabase project active (free projects pause after about a week without activity).
+- **Not built:** the optional stretch goals (Edge Function auto-categorization, screenshot attachments).
+
 ## Stack
 
 - **Vite** – dev server and build tool
