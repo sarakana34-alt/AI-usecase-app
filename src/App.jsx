@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage'
 import SignupPage from './pages/SignupPage'
 import HomePage from './pages/HomePage'
 import NewUseCasePage from './pages/NewUseCasePage'
+import UseCaseDetailPage from './pages/UseCaseDetailPage'
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/use-cases/new" element={<NewUseCasePage />} />
+            <Route path="/use-cases/:id" element={<UseCaseDetailPage />} />
           </Route>
         </Route>
 

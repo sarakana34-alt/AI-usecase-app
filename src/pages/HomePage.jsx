@@ -1,13 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useUseCases } from '../hooks/useUseCases'
-
-const STATUS_STYLES = {
-  submitted: 'bg-gray-100 text-gray-700',
-  in_review: 'bg-yellow-100 text-yellow-800',
-  approved: 'bg-green-100 text-green-800',
-  rejected: 'bg-red-100 text-red-800',
-}
+import StatusBadge from '../components/StatusBadge'
 
 // Start page for logged-in users: the list of all use cases.
 export default function HomePage() {
@@ -48,13 +42,15 @@ export default function HomePage() {
           <tbody>
             {useCases.map((uc) => (
               <tr key={uc.id} className="border-t">
-                <td className="p-3 font-medium">{uc.title}</td>
+                <td className="p-3 font-medium">
+                  <Link to={`/use-cases/${uc.id}`} className="text-blue-700 hover:underline">
+                    {uc.title}
+                  </Link>
+                </td>
                 <td className="p-3">{uc.departments?.name}</td>
                 <td className="p-3">{uc.profiles?.full_name}</td>
                 <td className="p-3">
-                  <span className={`rounded px-2 py-1 text-xs ${STATUS_STYLES[uc.status]}`}>
-                    {uc.status.replace('_', ' ')}
-                  </span>
+                  <StatusBadge status={uc.status} />
                 </td>
                 <td className="p-3">{new Date(uc.created_at).toLocaleDateString()}</td>
               </tr>
