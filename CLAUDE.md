@@ -63,7 +63,7 @@ VITE_SUPABASE_ANON_KEY=
     │   ├── useCaseOptions.js  # STATUSES and AI_TOOLS, matching the DB check constraints
     │   └── dashboardMetrics.js  # pure functions computing each dashboard number
     ├── hooks/             # data and auth hooks (useAuth, useUseCases, useDashboardData, ...)
-    ├── components/        # reusable UI components (ProtectedRoute, Layout, ...)
+    ├── components/        # reusable UI components (ProtectedRoute, Layout, Footer, ...)
     │   └── dashboard/     # StatCard, BreakdownCard
     └── pages/             # route-level screens (LoginPage, SignupPage, HomePage, ...)
 ```
@@ -75,6 +75,8 @@ VITE_SUPABASE_ANON_KEY=
 - Sign-up sends only `full_name` and `department_id` as metadata. Never send `role`.
 - Pages: `/` My use cases (always only the user's own), `/use-cases/new`, `/use-cases/:id` (detail, edit, delete, manager review box), `/review` (managers: all use cases, filters by status and department), `/dashboard` (managers: totals and breakdowns).
 - Dashboard numbers: add them with the `new-dashboard-card` skill. Hours saved count only use cases with status `In use`.
+- Every page (logged in or not) shows `<Footer>`, which links to the GitHub repository.
+- The login page shows the demo manager's email and password (`DEMO_MANAGER` in `LoginPage.jsx`) so the grader can test the manager role. It is a dedicated demo account.
 - `useProfile()` gives `profile` and `isManager`. Use it only to show or hide UI; the database enforces roles.
 
 ## Database tables
@@ -104,6 +106,7 @@ Defined in `supabase/migrations/001_init.sql` (later changes in `002_...` onward
 - `handle_new_user` trigger: creates a profile on sign-up. It reads `full_name` and `department_id` from the sign-up metadata and **never** reads `role`.
 - `set_updated_at` trigger on `profiles` and `use_cases`.
 - Protect triggers (`use_cases_protect_fields`, `profiles_protect_role`): only managers can change `status`, `manager_comment` or `role`, and nobody can change `use_cases.user_id`. The current version of `use_cases_protect_fields` is in migration 004.
+- Sample data (migration 005): 12 use cases across all departments, authored by the first manager. Run it in the SQL editor after the demo manager exists. Safe to re-run.
 - The first manager is promoted by hand in the SQL editor: `update public.profiles set role = 'manager' where email = '...';`. The protect triggers allow this because `auth.uid()` is null there.
 
 All schema changes go in `supabase/migrations/` as new, numbered SQL files (`002_...sql`). Never change the schema only through the dashboard.
