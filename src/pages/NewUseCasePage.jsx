@@ -3,17 +3,20 @@ import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { buttonClass, inputClass } from '../components/AuthCard'
+import { AI_TOOLS } from '../lib/useCaseOptions'
 
 // Form for submitting a new use case.
-// Only title, description and department_id are sent. The database fills in
-// created_by (auth.uid()) and the protect trigger forces status 'submitted'.
+// status and manager_comment are never sent. The database fills in
+// user_id (auth.uid()) and the protect trigger forces status 'Idea'.
 export default function NewUseCasePage() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [departments, setDepartments] = useState([])
   const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
+  const [problem, setProblem] = useState('')
+  const [aiTool, setAiTool] = useState('')
   const [departmentId, setDepartmentId] = useState('')
+  const [hours, setHours] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -41,8 +44,10 @@ export default function NewUseCasePage() {
 
     const { error } = await supabase.from('use_cases').insert({
       title: title.trim(),
-      description: description.trim() || null,
+      problem: problem.trim(),
+      ai_tool: aiTool,
       department_id: departmentId,
+      hours_saved_per_week: Number(hours),
     })
 
     setSubmitting(false)
@@ -56,7 +61,7 @@ export default function NewUseCasePage() {
   return (
     <div className="max-w-xl">
       <Link to="/" className="text-sm text-blue-600 hover:underline">
-        ← Back to use cases
+        ← Back to my use cases
       </Link>
       <h1 className="mt-4 text-2xl font-bold">New use case</h1>
 
@@ -73,14 +78,33 @@ export default function NewUseCasePage() {
           />
         </label>
         <label className="block text-sm font-medium">
-          Description
+          Problem it solves
           <textarea
+            required
             rows={6}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="What would AI do, and what problem does it solve?"
+            value={problem}
+            onChange={(e) => setProblem(e.target.value)}
+            placeholder="What task does AI help with, and what problem does it solve?"
             className={inputClass}
           />
+        </label>
+        <label className="block text-sm font-medium">
+          AI tool used
+          <select
+            required
+            value={aiTool}
+            onChange={(e) => setAiTool(e.target.value)}
+            className={inputClass}
+          >
+            <option value="" disabled>
+              Choose a tool
+            </option>
+            {AI_TOOLS.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="block text-sm font-medium">
           Department
@@ -99,6 +123,18 @@ export default function NewUseCasePage() {
               </option>
             ))}
           </select>
+        </label>
+        <label className="block text-sm font-medium">
+          Hours saved per week
+          <input
+            type="number"
+            required
+            min="0"
+            step="0.5"
+            value={hours}
+            onChange={(e) => setHours(e.target.value)}
+            className={inputClass}
+          />
         </label>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button type="submit" disabled={submitting} className={buttonClass}>
