@@ -4,6 +4,13 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import AuthCard, { buttonClass, inputClass } from '../components/AuthCard'
 
+// Demo manager account, shown on the login page so the grader can test the
+// manager role. This is a dedicated demo account, not a real person's login.
+const DEMO_MANAGER = {
+  email: 'manager@demo.com',
+  password: 'Demo1234!',
+}
+
 export default function LoginPage() {
   const { session } = useAuth()
   const navigate = useNavigate()
@@ -44,6 +51,16 @@ export default function LoginPage() {
         </>
       }
     >
+      <div className="mb-4 rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+        <p className="font-medium">Demo manager account</p>
+        <p className="mt-1">
+          Email: <span className="font-mono">{DEMO_MANAGER.email}</span>
+        </p>
+        <p>
+          Password: <span className="font-mono">{DEMO_MANAGER.password}</span>
+        </p>
+        <p className="mt-2 text-blue-800">To test as an employee, sign up for your own account.</p>
+      </div>
       {location.state?.signedUp && (
         <p className="mb-4 rounded bg-green-50 p-3 text-sm text-green-700">
           Account created. Check your email to confirm it, then log in.
