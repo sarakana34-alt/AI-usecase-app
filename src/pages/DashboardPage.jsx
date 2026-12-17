@@ -1,5 +1,8 @@
 import { useProfile } from '../hooks/useProfile'
 import { useDashboardData } from '../hooks/useDashboardData'
+import StatCard from '../components/dashboard/StatCard'
+import BreakdownCard from '../components/dashboard/BreakdownCard'
+import { countByStatus, hoursByDepartment, totalHoursInUse } from '../lib/dashboardMetrics'
 
 // Manager dashboard. Each card is a metric from src/lib/dashboardMetrics.js
 // shown with StatCard or BreakdownCard. To add one, follow
@@ -22,7 +25,22 @@ export default function DashboardPage() {
       </p>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
-        {/* Cards go here. */}
+        <StatCard
+          title="Hours saved per week"
+          value={totalHoursInUse(useCases)}
+          note="Only use cases with status In use"
+        />
+        <BreakdownCard
+          title="Use cases per status"
+          rows={countByStatus(useCases)}
+          valueLabel="Use cases"
+        />
+        <BreakdownCard
+          title="Hours saved per week by department"
+          rows={hoursByDepartment(useCases, departments)}
+          valueLabel="Hours / week"
+          note="Only use cases with status In use"
+        />
       </div>
     </div>
   )
