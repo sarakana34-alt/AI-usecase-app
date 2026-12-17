@@ -2,7 +2,7 @@ import { useProfile } from '../hooks/useProfile'
 import { useDashboardData } from '../hooks/useDashboardData'
 import StatCard from '../components/dashboard/StatCard'
 import BreakdownCard from '../components/dashboard/BreakdownCard'
-import { countByStatus, hoursByDepartment, totalHoursInUse } from '../lib/dashboardMetrics'
+import { countByAiTool, countByStatus, hoursByDepartment, totalHoursInUse } from '../lib/dashboardMetrics'
 
 // Manager dashboard. Each card is a metric from src/lib/dashboardMetrics.js
 // shown with StatCard or BreakdownCard. To add one, follow
@@ -40,6 +40,12 @@ export default function DashboardPage() {
           rows={hoursByDepartment(useCases, departments)}
           valueLabel="Hours / week"
           note="Only use cases with status In use"
+        />
+        <BreakdownCard
+          title="Most used AI tools"
+          rows={countByAiTool(useCases)}
+          valueLabel="Use cases"
+          note="All statuses counted"
         />
       </div>
     </div>

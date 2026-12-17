@@ -3,7 +3,7 @@
 // of { label, value } rows. No React and no Supabase here.
 // See .claude/skills/new-dashboard-card/SKILL.md before adding one.
 
-import { STATUSES } from './useCaseOptions'
+import { AI_TOOLS, STATUSES } from './useCaseOptions'
 
 // Hours saved only count when a use case is actually in use.
 export const IN_USE = 'In use'
@@ -40,4 +40,13 @@ export function hoursByDepartment(useCases, departments) {
       value: roundHours(sumHours(inUse.filter((uc) => uc.department_id === d.id))),
     }))
     .sort((a, b) => b.value - a.value)
+}
+
+// Number of use cases per AI tool, all statuses counted. Every tool is listed,
+// largest first (ties keep the order of AI_TOOLS).
+export function countByAiTool(useCases) {
+  return AI_TOOLS.map((tool) => ({
+    label: tool,
+    value: useCases.filter((uc) => uc.ai_tool === tool).length,
+  })).sort((a, b) => b.value - a.value)
 }
