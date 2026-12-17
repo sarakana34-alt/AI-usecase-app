@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useUseCases } from '../hooks/useUseCases'
 
@@ -17,7 +18,15 @@ export default function HomePage() {
   return (
     <div>
       <h1 className="text-2xl font-bold">Welcome, {name}</h1>
-      <h2 className="mt-8 text-lg font-semibold">Use cases</h2>
+      <div className="mt-8 flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Use cases</h2>
+        <Link
+          to="/use-cases/new"
+          className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+        >
+          New use case
+        </Link>
+      </div>
 
       {loading && <p className="mt-4 text-gray-600">Loading…</p>}
       {error && <p className="mt-4 text-red-600">Could not load use cases: {error.message}</p>}
