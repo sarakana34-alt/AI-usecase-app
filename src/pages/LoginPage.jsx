@@ -6,10 +6,9 @@ import AuthCard, { buttonClass, inputClass } from '../components/AuthCard'
 
 // Demo manager account, shown on the login page so the grader can test the
 // manager role. This is a dedicated demo account, not a real person's login.
-// TODO before merging: replace with the real demo manager's email and password.
 const DEMO_MANAGER = {
-  email: 'REPLACE_WITH_DEMO_MANAGER_EMAIL',
-  password: 'REPLACE_WITH_DEMO_MANAGER_PASSWORD',
+  email: 'manager@demo.com',
+  password: 'Demo1234!',
 }
 
 export default function LoginPage() {
