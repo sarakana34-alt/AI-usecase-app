@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../hooks/useAuth'
 import { useProfile } from '../hooks/useProfile'
 import { inputClass } from '../components/AuthCard'
-import StatusBadge, { STATUSES, statusLabel } from '../components/StatusBadge'
+import StatusBadge from '../components/StatusBadge'
+import { AI_TOOLS, STATUSES } from '../lib/useCaseOptions'
 
 const primaryButton =
   'rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50'
@@ -31,11 +32,13 @@ export default function UseCaseDetailPage() {
   // Edit form
   const [editing, setEditing] = useState(false)
   const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
+  const [problem, setProblem] = useState('')
+  const [aiTool, setAiTool] = useState('')
   const [departmentId, setDepartmentId] = useState('')
+  const [hours, setHours] = useState('')
 
   // Manager review form
-  const [status, setStatus] = useState('submitted')
+  const [status, setStatus] = useState('Idea')
   const [comment, setComment] = useState('')
 
   const load = useCallback(async () => {
@@ -74,14 +77,16 @@ export default function UseCaseDetailPage() {
     )
   }
 
-  const isOwner = useCase.created_by === user.id
+  const isOwner = useCase.user_id === user.id
   const canEdit = isOwner || isManager
-  const canDelete = isManager || (isOwner && useCase.status === 'submitted')
+  const canDelete = isOwner || isManager
 
   function startEditing() {
     setTitle(useCase.title)
-    setDescription(useCase.description ?? '')
+    setProblem(useCase.problem)
+    setAiTool(useCase.ai_tool)
     setDepartmentId(useCase.department_id)
+    setHours(String(useCase.hours_saved_per_week))
     setError('')
     setEditing(true)
   }
@@ -113,8 +118,10 @@ export default function UseCaseDetailPage() {
     event.preventDefault()
     const ok = await update({
       title: title.trim(),
-      description: description.trim() || null,
+      problem: problem.trim(),
+      ai_tool: aiTool,
       department_id: departmentId,
+      hours_saved_per_week: Number(hours),
     })
     if (ok) setEditing(false)
   }
@@ -154,13 +161,29 @@ export default function UseCaseDetailPage() {
             />
           </label>
           <label className="block text-sm font-medium">
-            Description
+            Problem it solves
             <textarea
+              required
               rows={6}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              value={problem}
+              onChange={(e) => setProblem(e.target.value)}
               className={inputClass}
             />
+          </label>
+          <label className="block text-sm font-medium">
+            AI tool used
+            <select
+              required
+              value={aiTool}
+              onChange={(e) => setAiTool(e.target.value)}
+              className={inputClass}
+            >
+              {AI_TOOLS.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
           </label>
           <label className="block text-sm font-medium">
             Department
@@ -176,6 +199,18 @@ export default function UseCaseDetailPage() {
                 </option>
               ))}
             </select>
+          </label>
+          <label className="block text-sm font-medium">
+            Hours saved per week
+            <input
+              type="number"
+              required
+              min="0"
+              step="0.5"
+              value={hours}
+              onChange={(e) => setHours(e.target.value)}
+              className={inputClass}
+            />
           </label>
           {error && <p className="text-sm text-red-600">{error}</p>}
           <div className="flex gap-2">
@@ -204,9 +239,11 @@ export default function UseCaseDetailPage() {
             {useCase.updated_at !== useCase.created_at &&
               ` · updated ${new Date(useCase.updated_at).toLocaleDateString()}`}
           </p>
-          <p className="mt-6 whitespace-pre-wrap">
-            {useCase.description || <span className="text-gray-500">No description.</span>}
+          <p className="mt-2 text-sm text-gray-600">
+            {useCase.ai_tool} · {Number(useCase.hours_saved_per_week)} hours saved per week
           </p>
+          <p className="mt-6 text-sm font-semibold">Problem it solves</p>
+          <p className="mt-1 whitespace-pre-wrap">{useCase.problem}</p>
 
           {useCase.manager_comment && (
             <div className="mt-6 rounded bg-gray-50 p-4">
@@ -246,7 +283,7 @@ export default function UseCaseDetailPage() {
             >
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {statusLabel(s)}
+                  {s}
                 </option>
               ))}
             </select>
@@ -257,7 +294,7 @@ export default function UseCaseDetailPage() {
               rows={3}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Visible to everyone who opens this use case"
+              placeholder="Visible to the author of this use case"
               className={inputClass}
             />
           </label>
@@ -273,7 +310,7 @@ export default function UseCaseDetailPage() {
 function BackLink() {
   return (
     <Link to="/" className="text-sm text-blue-600 hover:underline">
-      ← Back to use cases
+      ← Back to my use cases
     </Link>
   )
 }

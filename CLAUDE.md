@@ -56,7 +56,8 @@ VITE_SUPABASE_ANON_KEY=
     ├── App.jsx            # routes and layout
     ├── index.css          # Tailwind directives
     ├── lib/
-    │   └── supabase.js    # the single supabase client (reads VITE_ env vars)
+    │   ├── supabase.js    # the single supabase client (reads VITE_ env vars)
+    │   └── useCaseOptions.js  # STATUSES and AI_TOOLS, matching the DB check constraints
     ├── hooks/             # data and auth hooks (useAuth, useUseCases, ...)
     ├── components/        # reusable UI components (ProtectedRoute, Layout, ...)
     └── pages/             # route-level screens (LoginPage, SignupPage, HomePage, ...)
@@ -70,20 +71,23 @@ VITE_SUPABASE_ANON_KEY=
 
 ## Database tables
 
-Defined in `supabase/migrations/001_init.sql` (later changes in `002_...` onward).
+Defined in `supabase/migrations/001_init.sql` (later changes in `002_...` onward). Table and column names follow the course spec: do not rename them.
 
 | Table         | Key columns                                                                                              |
 |---------------|----------------------------------------------------------------------------------------------------------|
 | `departments` | `id`, `name` (unique). Seeded: Sales, Marketing, Finance, HR, IT                                          |
 | `profiles`    | `id` (= `auth.users.id`), `full_name`, `email`, `department_id`, `role` (`employee` \| `manager`), timestamps |
-| `use_cases`   | `id`, `title`, `description`, `department_id`, `created_by`, `status`, `manager_comment`, timestamps      |
+| `use_cases`   | `id`, `user_id` (author), `title`, `problem`, `ai_tool`, `department_id`, `hours_saved_per_week`, `status`, `manager_comment`, timestamps |
 
-`status` is one of `submitted`, `in_review`, `approved`, `rejected`. New use cases always start as `submitted`.
+- `status` is one of `Idea`, `Testing`, `In use`, `Rejected` (stored exactly like that). New use cases always start as `Idea`.
+- `ai_tool` is one of `ChatGPT`, `Claude`, `Copilot`, `Gemini`, `Other`.
+- `hours_saved_per_week` is numeric, 0 or more. `title` and `problem` are required.
+- These lists live in `src/lib/useCaseOptions.js` and in check constraints (migration 004). Change both together.
 
 **Roles and access**
-- All logged-in users can read all departments, profiles and use cases. Logged-out users (`anon`) see nothing.
-- Employees create use cases and edit their own. They can delete their own only while it is `submitted`.
-- Managers can edit any use case, set `status` and `manager_comment`, change roles, and manage departments.
+- All logged-in users can read departments and profiles. Logged-out users (`anon`) see nothing.
+- Employees read, create, edit and delete **only their own** use cases.
+- Managers read, edit and delete all use cases, set `status` and `manager_comment`, change roles, and manage departments.
 
 **Database helpers**
 - `public.is_manager()`: security definer. Use it in policies as `(select public.is_manager())`.
@@ -91,7 +95,7 @@ Defined in `supabase/migrations/001_init.sql` (later changes in `002_...` onward
 - `public.list_departments_for_signup()` (migration 002): security definer, callable by `anon`. Returns only department `id` and `name` for the sign-up form. This is the only thing logged-out users can read.
 - `handle_new_user` trigger: creates a profile on sign-up. It reads `full_name` and `department_id` from the sign-up metadata and **never** reads `role`.
 - `set_updated_at` trigger on `profiles` and `use_cases`.
-- Protect triggers (`use_cases_protect_fields`, `profiles_protect_role`): only managers can change `status`, `manager_comment` or `role`, and nobody can change `created_by`.
+- Protect triggers (`use_cases_protect_fields`, `profiles_protect_role`): only managers can change `status`, `manager_comment` or `role`, and nobody can change `use_cases.user_id`. The current version of `use_cases_protect_fields` is in migration 004.
 - The first manager is promoted by hand in the SQL editor: `update public.profiles set role = 'manager' where email = '...';`. The protect triggers allow this because `auth.uid()` is null there.
 
 All schema changes go in `supabase/migrations/` as new, numbered SQL files (`002_...sql`). Never change the schema only through the dashboard.
